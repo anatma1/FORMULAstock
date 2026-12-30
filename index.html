@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>בדיקת מלאי פורמולות - שניידר</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --bg: #f8fafc;
+            --text: #334155;
+            --green: #22c55e;
+            --yellow: #eab308;
+            --red: #ef4444;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e2e8f0 100%);
+            margin: 0;
+            padding: 12px;
+            direction: rtl;
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            margin: 0 0 6px 0;
+            color: #1e293b;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin: 0;
+        }
+
+        /* שורת חיפוש */
+        .search-box {
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border-radius: 16px;
+            border: 2px solid #cbd5e1;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+            background: #f8fafc;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+            background: white;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+
+        /* כפתורי סינון */
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .cat-btn {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cat-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* סרגל מצב עדכון */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .legend {
+            display: flex;
+            gap: 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .edit-toggle {
+            background: white;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .edit-toggle.active {
+            background: #dbeafe;
+            border-color: #3b82f6;
+            color: #1d4ed8;
+        }
+
+        /* רשימת מוצרים */
+        .stock-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            transition: all 0.2s;
+        }
+
+        .stock-item.editable {
+            cursor: pointer;
+        }
+
+        .stock-item.editable:active {
+            transform: scale(0.98);
+            background: #f8fafc;
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .item-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .item-cat {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .st-1 { background: #dcfce7; color: #166534; }
+        .st-1 .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+        .st-2 { background: #fef9c3; color: #854d0e; }
+        .st-2 .dot { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+
+        .st-0 { background: #fee2e2; color: #991b1b; }
+        .st-0 .dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 10px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>📦 מלאי פורמולות - שניידר</h1>
+        <p class="subtitle">חפשי פורמולה לבדיקת זמינות במלאי</p>
+    </div>
+
+    <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="הקלידי שם פורמולה (למשל: פפטמן, נוטרילון)..." oninput="renderList()">
+    </div>
+
+    <div class="categories" id="catContainer">
+        <button class="cat-btn active" onclick="setCat('הכל', this)">הכל</button>
+        <button class="cat-btn" onclick="setCat('מטרנה', this)">מטרנה</button>
+        <button class="cat-btn" onclick="setCat('סימילאק', this)">סימילאק</button>
+        <button class="cat-btn" onclick="setCat('נוטרילון', this)">נוטרילון</button>
+        <button class="cat-btn" onclick="setCat('מיוחדות', this)">מיוחדות</button>
+        <button class="cat-btn" onclick="setCat('RTF', this)">RTF</button>
+    </div>
+
+    <div class="toolbar">
+        <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:var(--green)"></span> קיים</span>
+            <span class="legend-item"><span class="dot" style="background:var(--yellow)"></span> זמנית</span>
+            <span class="legend-item"><span class="dot" style="background:var(--red)"></span> חסר</span>
+        </div>
+        <button class="edit-toggle" id="editBtn" onclick="toggleEditMode()">✏️ מצב עדכון</button>
+    </div>
+
+    <div class="stock-list" id="stockList"></div>
+
+    <div class="footer">
+        © כל הזכויות שמורות לענת מסלנסקי - דיאטנית קלינית. מרכז שניידר.
+    </div>
+</div>
+
+<script>
+// --- כאן מעדכנים את המלאי ---
+// stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום)
+const initialStockDB = [
+    // מטרנה
+    { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", stock: 1 },
+    { id: "m_ex2", name: "מטרנה אקסטרה קר 2", cat: "מטרנה", stock: 1 },
+    { id: "m_ex3", name: "מטרנה אקסטרה קר 3", cat: "מטרנה", stock: 1 },
+    { id: "m_h1", name: "מטרנה חלבי 1", cat: "מטרנה", stock: 0 },
+    { id: "m_h2", name: "מטרנה חלבי 2", cat: "מטרנה", stock: 0 },
+    { id: "m_h3", name: "מטרנה חלבי 3", cat: "מטרנה", stock: 0 },
+    { id: "m_gp1", name: "מטרנה גולד פרו 1", cat: "מטרנה", stock: 0 },
+    { id: "m_gp2", name: "מטרנה גולד פרו 2", cat: "מטרנה", stock: 0 },
+    { id: "m_gp3", name: "מטרנה גולד פרו 3", cat: "מטרנה", stock: 0 },
+    { id: "m_g1", name: "מטרנה גולד 1", cat: "מטרנה", stock: 0 },
+    { id: "m_g2", name: "מטרנה גולד 2", cat: "מטרנה", stock: 0 },
+    { id: "m_g3", name: "מטרנה גולד 3", cat: "מטרנה", stock: 0 },
+    { id: "m_exm1", name: "מטרנה אקסטרה-קר מהדרין 1", cat: "מטרנה", stock: 0 },
+    { id: "m_exm2", name: "מטרנה אקסטרה-קר מהדרין 2", cat: "מטרנה", stock: 0 },
+    { id: "m_exm3", name: "מטרנה אקסטרה-קר מהדרין 3", cat: "מטרנה", stock: 0 },
+    { id: "m_m1", name: "מטרנה מהדרין 1", cat: "מטרנה", stock: 1 },
+    { id: "m_m2", name: "מטרנה מהדרין 2", cat: "מטרנה", stock: 1 },
+    { id: "m_m3", name: "מטרנה מהדרין 3", cat: "מטרנה", stock: 1 },
+    { id: "m_ar", name: "מטרנה AR", cat: "מטרנה", stock: 1 },
+    { id: "m_com", name: "מטרנה COMFORT", cat: "מטרנה", stock: 0 },
+    { id: "m_sen", name: "מטרנה סנסיטיב", cat: "מטרנה", stock: 1 },
+    { id: "m_veg1", name: "מטרנה צמחית (0-שנה)", cat: "מטרנה", stock: 1 },
+    { id: "m_veg2", name: "מטרנה צמחית (שנה+)", cat: "מטרנה", stock: 1 },
+
+    // סימילאק
+    { id: "s_gp1", name: "סימילאק גולד פלוס 1", cat: "סימילאק", stock: 0 },
+    { id: "s_gp2", name: "סימילאק גולד פלוס 2", cat: "סימילאק", stock: 0 },
+    { id: "s_gp3", name: "סימילאק גולד פלוס 3", cat: "סימילאק", stock: 0 },
+    { id: "s_g1", name: "סימילאק גולד 1", cat: "סימילאק", stock: 1 },
+    { id: "s_g2", name: "סימילאק גולד 2", cat: "סימילאק", stock: 1 },
+    { id: "s_g3", name: "סימילאק גולד 3", cat: "סימילאק", stock: 1 },
+    { id: "s_m1", name: "סימילאק למהדרין 1", cat: "סימילאק", stock: 1 },
+    { id: "s_m2", name: "סימילאק למהדרין 2", cat: "סימילאק", stock: 1 },
+    { id: "s_m3", name: "סימילאק למהדרין 3", cat: "סימילאק", stock: 1 },
+    { id: "s_veg1", name: "סימילאק צמחי 1", cat: "סימילאק", stock: 0 },
+    { id: "s_veg2", name: "סימילאק צמחי 2", cat: "סימילאק", stock: 0 },
+    { id: "s_com1", name: "סימילאק גולד קומפורט 1", cat: "סימילאק", stock: 1 },
+    { id: "s_com2", name: "סימילאק גולד קומפורט 2", cat: "סימילאק", stock: 1 },
+    { id: "s_ar", name: "סימילאק AR", cat: "סימילאק", stock: 1 },
+    { id: "s_neo", name: "סימילאק גולד נאושור", cat: "סימילאק", stock: 1 },
+
+    // נוטרילון
+    { id: "n1", name: "נוטרילון 1", cat: "נוטרילון", stock: 0 },
+    { id: "n2", name: "נוטרילון 2", cat: "נוטרילון", stock: 1 },
+    { id: "n3", name: "נוטרילון 3", cat: "נוטרילון", stock: 0 },
+    { id: "n_com", name: "נוטרילון קומפורט", cat: "נוטרילון", stock: 0 },
+    { id: "n_ll", name: "נוטרילון ללא לקטוז", cat: "נוטרילון", stock: 0 },
+    { id: "n_p1", name: "נוטרילון פפטי 1", cat: "נוטרילון", stock: 0 },
+    { id: "n_p2", name: "נוטרילון פפטי 2", cat: "נוטרילון", stock: 0 },
+    { id: "n_pj", name: "נוטרילון פפטי ג'וניור", cat: "נוטרילון", stock: 1 },
+    { id: "n_ar", name: "נוטרילון AR", cat: "נוטרילון", stock: 1 },
+
+    // מיוחדות
+    { id: "neo_lcp", name: "נאוקייט LCP", cat: "מיוחדות", stock: 1 },
+    { id: "neo_jr", name: "נאוקייט ג'וניור", cat: "מיוחדות", stock: 1 },
+    { id: "mono", name: "מונוגן", cat: "מיוחדות", stock: 1 },
+    { id: "nutren", name: "נוטרן ג'וניור (אבקה)", cat: "מיוחדות", stock: 1 },
+    { id: "renastart", name: "רנהסטרט", cat: "מיוחדות", stock: 1 },
+
+    // RTF (נוסף לפי הבקשה)
+    { id: "rtf_pep_jr", name: "פפטמן ג'וניור", cat: "RTF", stock: 1 },
+    { id: "rtf_pep_prebio", name: "פפטמן פרה-ביו", cat: "RTF", stock: 1 },
+    { id: "rtf_pep_af", name: "פפטמן AF", cat: "RTF", stock: 1 },
+    { id: "rtf_jevity", name: "Jevity", cat: "RTF", stock: 1 },
+    { id: "rtf_osmolite", name: "Osmolite", cat: "RTF", stock: 1 },
+    { id: "rtf_pedia_choco", name: "פדיאשור שוקו", cat: "RTF", stock: 1 },
+    { id: "rtf_pedia_van", name: "פדיאשור וניל", cat: "RTF", stock: 1 },
+    { id: "rtf_ens_ban", name: "אנשור+ בננה", cat: "RTF", stock: 1 },
+    { id: "rtf_ens_choco", name: "אנשור+ שוקו", cat: "RTF", stock: 1 },
+    { id: "rtf_ens_van", name: "אנשור+ וניל", cat: "RTF", stock: 1 },
+    { id: "rtf_nutren_fib", name: "נוטרן ג'וניור עם סיבים", cat: "RTF", stock: 1 },
+    { id: "rtf_nutren_nofib", name: "נוטרן ג'וניור בלי סיבים", cat: "RTF", stock: 1 }
+];
+
+// טעינת שינויים שנשמרו מקומית (אם יש)
+let db = initialStockDB.map(item => {
+    const saved = localStorage.getItem('schneider_stock_' + item.id);
+    return saved !== null ? { ...item, stock: parseInt(saved) } : item;
+});
+
+let currentCat = 'הכל';
+let editMode = false;
+
+function setCat(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+}
+
+function toggleEditMode() {
+    editMode = !editMode;
+    const btn = document.getElementById('editBtn');
+    btn.classList.toggle('active', editMode);
+    btn.innerText = editMode ? '✅ סיום עדכון' : '✏️ מצב עדכון';
+    renderList();
+}
+
+function cycleStock(id) {
+    if (!editMode) return;
+    const item = db.find(x => x.id === id);
+    if (!item) return;
+    
+    // מעבר בין: קיים (1) -> חסר (0) -> חסר זמנית (2) -> קיים (1)
+    if (item.stock === 1) item.stock = 0;
+    else if (item.stock === 0) item.stock = 2;
+    else item.stock = 1;
+
+    localStorage.setItem('schneider_stock_' + item.id, item.stock);
+    renderList();
+}
+
+function renderList() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const listEl = document.getElementById('stockList');
+    listEl.innerHTML = '';
+
+    const filtered = db.filter(item => {
+        const matchCat = currentCat === 'הכל' || item.cat === currentCat;
+        const matchSearch = item.name.toLowerCase().includes(query) || item.cat.toLowerCase().includes(query);
+        return matchCat && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">לא נמצאו פורמולות התואמות לחיפוש</div>';
+        return;
+    }
+
+    filtered.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'stock-item' + (editMode ? ' editable' : '');
+        div.onclick = () => cycleStock(item.id);
+
+        let stClass = 'st-1', stText = 'קיים';
+        if (item.stock === 0) { stClass = 'st-0'; stText = 'חסר'; }
+        if (item.stock === 2) { stClass = 'st-2'; stText = 'חסר זמנית'; }
+
+        div.innerHTML = `
+            <div class="item-info">
+                <span class="item-name">${item.name}</span>
+                <span class="item-cat">${item.cat}</span>
+            </div>
+            <div class="status-badge ${stClass}">
+                <span class="dot"></span>
+                <span>${stText}</span>
+            </div>
+        `;
+        listEl.appendChild(div);
+    });
+}
+
+// הפעלה ראשונית
+renderList();
+</script>
+</body>
+</html>
