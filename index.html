@@ -41,7 +41,7 @@
 
         .header {
             text-align: center;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         h1 {
@@ -51,21 +51,38 @@
             font-weight: 800;
         }
 
+        .updated-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+        }
+
         .subtitle {
             font-size: 0.85rem;
             color: #64748b;
             margin: 0;
         }
 
-        /* שורת חיפוש */
+        /* שורת חיפוש + כפתור נקה */
+        .search-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
         .search-box {
             position: relative;
-            margin-bottom: 14px;
+            flex: 1;
         }
 
         .search-box input {
             width: 100%;
-            padding: 12px 40px 12px 15px;
+            padding: 11px 38px 11px 12px;
             border-radius: 16px;
             border: 2px solid #cbd5e1;
             font-size: 1rem;
@@ -82,11 +99,28 @@
 
         .search-icon {
             position: absolute;
-            right: 14px;
+            right: 12px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             pointer-events: none;
+        }
+
+        .clear-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 0 14px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+
+        .clear-btn:active {
+            background: #e2e8f0;
         }
 
         /* כפתורי סינון */
@@ -108,6 +142,7 @@
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
         }
 
         .cat-btn.active {
@@ -142,6 +177,7 @@
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
         }
 
         .tag-btn.active {
@@ -150,7 +186,7 @@
             border-color: var(--tag-active);
         }
 
-        /* סרגל מצב עדכון */
+        /* מקרא + מונה */
         .toolbar {
             display: flex;
             justify-content: space-between;
@@ -174,23 +210,14 @@
             display: flex;
             align-items: center;
             gap: 4px;
+            white-space: nowrap;
         }
 
-        .edit-toggle {
-            background: white;
-            border: 1px solid #cbd5e1;
-            color: #334155;
-            padding: 5px 10px;
-            border-radius: 10px;
+        .count-badge {
             font-size: 0.75rem;
             font-weight: 700;
-            cursor: pointer;
-        }
-
-        .edit-toggle.active {
-            background: #dbeafe;
-            border-color: #3b82f6;
-            color: #1d4ed8;
+            color: #64748b;
+            white-space: nowrap;
         }
 
         /* רשימת מוצרים */
@@ -208,16 +235,6 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
-            transition: all 0.2s;
-        }
-
-        .stock-item.editable {
-            cursor: pointer;
-        }
-
-        .stock-item.editable:active {
-            transform: scale(0.98);
-            background: #f8fafc;
         }
 
         .item-info {
@@ -294,12 +311,16 @@
 <div class="container">
     <div class="header">
         <h1>📦 מלאי פורמולות - שניידר</h1>
+        <div class="updated-badge">מעודכן לדצמבר 2026</div>
         <p class="subtitle">חפשי פורמולה או סנני לפי משפחה ותכונה</p>
     </div>
 
-    <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" placeholder="הקלידי שם פורמולה (למשל: פפטמן, נוטרילון)..." oninput="renderList()">
+    <div class="search-row">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="הקלידי שם פורמולה..." oninput="renderList()">
+        </div>
+        <button class="clear-btn" onclick="clearAll()">נקה</button>
     </div>
 
     <div class="categories" id="catContainer">
@@ -325,7 +346,7 @@
             <span class="legend-item"><span class="dot" style="background:var(--yellow)"></span> זמנית</span>
             <span class="legend-item"><span class="dot" style="background:var(--red)"></span> חסר</span>
         </div>
-        <button class="edit-toggle" id="editBtn" onclick="toggleEditMode()">✏️ מצב עדכון</button>
+        <span class="count-badge" id="resultCount"></span>
     </div>
 
     <div class="stock-list" id="stockList"></div>
@@ -334,7 +355,7 @@
 <script>
 // --- כאן מעדכנים את המלאי ---
 // stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום)
-const initialStockDB = [
+const db = [
     // מטרנה
     { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", tags: [], stock: 1 },
     { id: "m_ex2", name: "מטרנה אקסטרה קר 2", cat: "מטרנה", tags: [], stock: 1 },
@@ -423,14 +444,8 @@ const tagLabels = {
     mehadrin: "מהדרין"
 };
 
-let db = initialStockDB.map(item => {
-    const saved = localStorage.getItem('schneider_stock_' + item.id);
-    return saved !== null ? { ...item, stock: parseInt(saved) } : item;
-});
-
 let currentCat = 'הכל';
 let currentTag = null;
-let editMode = false;
 
 function setCat(cat, btn) {
     currentCat = cat;
@@ -451,30 +466,19 @@ function toggleTag(tag, btn) {
     renderList();
 }
 
-function toggleEditMode() {
-    editMode = !editMode;
-    const btn = document.getElementById('editBtn');
-    btn.classList.toggle('active', editMode);
-    btn.innerText = editMode ? '✅ סיום עדכון' : '✏️ מצב עדכון';
-    renderList();
-}
-
-function cycleStock(id) {
-    if (!editMode) return;
-    const item = db.find(x => x.id === id);
-    if (!item) return;
-
-    if (item.stock === 1) item.stock = 0;
-    else if (item.stock === 0) item.stock = 2;
-    else item.stock = 1;
-
-    localStorage.setItem('schneider_stock_' + item.id, item.stock);
+function clearAll() {
+    document.getElementById('searchInput').value = '';
+    currentCat = 'הכל';
+    currentTag = null;
+    document.querySelectorAll('.cat-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
     renderList();
 }
 
 function renderList() {
     const query = document.getElementById('searchInput').value.trim().toLowerCase();
     const listEl = document.getElementById('stockList');
+    const countEl = document.getElementById('resultCount');
     listEl.innerHTML = '';
 
     const filtered = db.filter(item => {
@@ -484,6 +488,8 @@ function renderList() {
         return matchCat && matchTag && matchSearch;
     });
 
+    countEl.innerText = filtered.length + ' פריטים';
+
     if (filtered.length === 0) {
         listEl.innerHTML = '<div class="empty-state">לא נמצאו פורמולות התואמות לסינון או לחיפוש</div>';
         return;
@@ -491,8 +497,7 @@ function renderList() {
 
     filtered.forEach(item => {
         const div = document.createElement('div');
-        div.className = 'stock-item' + (editMode ? ' editable' : '');
-        div.onclick = () => cycleStock(item.id);
+        div.className = 'stock-item';
 
         let stClass = 'st-1', stText = 'קיים';
         if (item.stock === 0) { stClass = 'st-0'; stText = 'חסר'; }
