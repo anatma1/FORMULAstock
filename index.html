@@ -7,6 +7,9 @@
     <style>
         :root {
             --primary: #3b82f6;
+            --tag-bg: #eff6ff;
+            --tag-border: #bfdbfe;
+            --tag-active: #0f766e;
             --bg: #f8fafc;
             --text: #334155;
             --green: #22c55e;
@@ -92,7 +95,7 @@
             flex-wrap: wrap;
             gap: 6px;
             justify-content: center;
-            margin-bottom: 14px;
+            margin-bottom: 10px;
         }
 
         .cat-btn {
@@ -111,6 +114,40 @@
             background: var(--primary);
             color: white;
             border-color: var(--primary);
+        }
+
+        .sub-filter-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #64748b;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .tag-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .tag-btn {
+            background: var(--tag-bg);
+            border: 1px solid var(--tag-border);
+            color: #1e3a8a;
+            padding: 5px 11px;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tag-btn.active {
+            background: var(--tag-active);
+            color: white;
+            border-color: var(--tag-active);
         }
 
         /* סרגל מצב עדכון */
@@ -186,7 +223,7 @@
         .item-info {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 3px;
         }
 
         .item-name {
@@ -195,10 +232,26 @@
             color: #1e293b;
         }
 
+        .item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+        }
+
         .item-cat {
             font-size: 0.75rem;
             color: #64748b;
             font-weight: 600;
+        }
+
+        .mini-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 1px 6px;
+            border-radius: 8px;
         }
 
         .status-badge {
@@ -234,14 +287,6 @@
             color: #94a3b8;
             font-weight: 600;
         }
-
-        .footer {
-            text-align: center;
-            margin-top: 25px;
-            font-size: 0.8rem;
-            color: #94a3b8;
-            line-height: 1.4;
-        }
     </style>
 </head>
 <body>
@@ -249,7 +294,7 @@
 <div class="container">
     <div class="header">
         <h1>📦 מלאי פורמולות - שניידר</h1>
-        <p class="subtitle">חפשי פורמולה לבדיקת זמינות במלאי</p>
+        <p class="subtitle">חפשי פורמולה או סנני לפי משפחה ותכונה</p>
     </div>
 
     <div class="search-box">
@@ -266,6 +311,14 @@
         <button class="cat-btn" onclick="setCat('RTF', this)">RTF</button>
     </div>
 
+    <div class="sub-filter-label">תת-חלוקה לפי סוג פורמולה:</div>
+    <div class="tag-filters" id="tagContainer">
+        <button class="tag-btn" data-tag="ar" onclick="toggleTag('ar', this)">AR</button>
+        <button class="tag-btn" data-tag="hydrolyzed" onclick="toggleTag('hydrolyzed', this)">מפורקות</button>
+        <button class="tag-btn" data-tag="plant" onclick="toggleTag('plant', this)">צמחית</button>
+        <button class="tag-btn" data-tag="mehadrin" onclick="toggleTag('mehadrin', this)">מהדרין</button>
+    </div>
+
     <div class="toolbar">
         <div class="legend">
             <span class="legend-item"><span class="dot" style="background:var(--green)"></span> קיים</span>
@@ -276,10 +329,6 @@
     </div>
 
     <div class="stock-list" id="stockList"></div>
-
-    <div class="footer">
-        © כל הזכויות שמורות לענת מסלנסקי - דיאטנית קלינית. מרכז שניידר.
-    </div>
 </div>
 
 <script>
@@ -287,99 +336,118 @@
 // stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום)
 const initialStockDB = [
     // מטרנה
-    { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", stock: 1 },
-    { id: "m_ex2", name: "מטרנה אקסטרה קר 2", cat: "מטרנה", stock: 1 },
-    { id: "m_ex3", name: "מטרנה אקסטרה קר 3", cat: "מטרנה", stock: 1 },
-    { id: "m_h1", name: "מטרנה חלבי 1", cat: "מטרנה", stock: 0 },
-    { id: "m_h2", name: "מטרנה חלבי 2", cat: "מטרנה", stock: 0 },
-    { id: "m_h3", name: "מטרנה חלבי 3", cat: "מטרנה", stock: 0 },
-    { id: "m_gp1", name: "מטרנה גולד פרו 1", cat: "מטרנה", stock: 0 },
-    { id: "m_gp2", name: "מטרנה גולד פרו 2", cat: "מטרנה", stock: 0 },
-    { id: "m_gp3", name: "מטרנה גולד פרו 3", cat: "מטרנה", stock: 0 },
-    { id: "m_g1", name: "מטרנה גולד 1", cat: "מטרנה", stock: 0 },
-    { id: "m_g2", name: "מטרנה גולד 2", cat: "מטרנה", stock: 0 },
-    { id: "m_g3", name: "מטרנה גולד 3", cat: "מטרנה", stock: 0 },
-    { id: "m_exm1", name: "מטרנה אקסטרה-קר מהדרין 1", cat: "מטרנה", stock: 0 },
-    { id: "m_exm2", name: "מטרנה אקסטרה-קר מהדרין 2", cat: "מטרנה", stock: 0 },
-    { id: "m_exm3", name: "מטרנה אקסטרה-קר מהדרין 3", cat: "מטרנה", stock: 0 },
-    { id: "m_m1", name: "מטרנה מהדרין 1", cat: "מטרנה", stock: 1 },
-    { id: "m_m2", name: "מטרנה מהדרין 2", cat: "מטרנה", stock: 1 },
-    { id: "m_m3", name: "מטרנה מהדרין 3", cat: "מטרנה", stock: 1 },
-    { id: "m_ar", name: "מטרנה AR", cat: "מטרנה", stock: 1 },
-    { id: "m_com", name: "מטרנה COMFORT", cat: "מטרנה", stock: 0 },
-    { id: "m_sen", name: "מטרנה סנסיטיב", cat: "מטרנה", stock: 1 },
-    { id: "m_veg1", name: "מטרנה צמחית (0-שנה)", cat: "מטרנה", stock: 1 },
-    { id: "m_veg2", name: "מטרנה צמחית (שנה+)", cat: "מטרנה", stock: 1 },
+    { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", tags: [], stock: 1 },
+    { id: "m_ex2", name: "מטרנה אקסטרה קר 2", cat: "מטרנה", tags: [], stock: 1 },
+    { id: "m_ex3", name: "מטרנה אקסטרה קר 3", cat: "מטרנה", tags: [], stock: 1 },
+    { id: "m_h1", name: "מטרנה חלבי 1", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_h2", name: "מטרנה חלבי 2", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_h3", name: "מטרנה חלבי 3", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_gp1", name: "מטרנה גולד פרו 1", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_gp2", name: "מטרנה גולד פרו 2", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_gp3", name: "מטרנה גולד פרו 3", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_g1", name: "מטרנה גולד 1", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_g2", name: "מטרנה גולד 2", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_g3", name: "מטרנה גולד 3", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_exm1", name: "מטרנה אקסטרה-קר מהדרין 1", cat: "מטרנה", tags: ["mehadrin"], stock: 0 },
+    { id: "m_exm2", name: "מטרנה אקסטרה-קר מהדרין 2", cat: "מטרנה", tags: ["mehadrin"], stock: 0 },
+    { id: "m_exm3", name: "מטרנה אקסטרה-קר מהדרין 3", cat: "מטרנה", tags: ["mehadrin"], stock: 0 },
+    { id: "m_m1", name: "מטרנה מהדרין 1", cat: "מטרנה", tags: ["mehadrin"], stock: 1 },
+    { id: "m_m2", name: "מטרנה מהדרין 2", cat: "מטרנה", tags: ["mehadrin"], stock: 1 },
+    { id: "m_m3", name: "מטרנה מהדרין 3", cat: "מטרנה", tags: ["mehadrin"], stock: 1 },
+    { id: "m_ar", name: "מטרנה AR", cat: "מטרנה", tags: ["ar"], stock: 1 },
+    { id: "m_com", name: "מטרנה COMFORT", cat: "מטרנה", tags: [], stock: 0 },
+    { id: "m_sen", name: "מטרנה סנסיטיב", cat: "מטרנה", tags: [], stock: 1 },
+    { id: "m_veg1", name: "מטרנה צמחית (0-שנה)", cat: "מטרנה", tags: ["plant"], stock: 1 },
+    { id: "m_veg2", name: "מטרנה צמחית (שנה+)", cat: "מטרנה", tags: ["plant"], stock: 1 },
 
     // סימילאק
-    { id: "s_gp1", name: "סימילאק גולד פלוס 1", cat: "סימילאק", stock: 0 },
-    { id: "s_gp2", name: "סימילאק גולד פלוס 2", cat: "סימילאק", stock: 0 },
-    { id: "s_gp3", name: "סימילאק גולד פלוס 3", cat: "סימילאק", stock: 0 },
-    { id: "s_g1", name: "סימילאק גולד 1", cat: "סימילאק", stock: 1 },
-    { id: "s_g2", name: "סימילאק גולד 2", cat: "סימילאק", stock: 1 },
-    { id: "s_g3", name: "סימילאק גולד 3", cat: "סימילאק", stock: 1 },
-    { id: "s_m1", name: "סימילאק למהדרין 1", cat: "סימילאק", stock: 1 },
-    { id: "s_m2", name: "סימילאק למהדרין 2", cat: "סימילאק", stock: 1 },
-    { id: "s_m3", name: "סימילאק למהדרין 3", cat: "סימילאק", stock: 1 },
-    { id: "s_veg1", name: "סימילאק צמחי 1", cat: "סימילאק", stock: 0 },
-    { id: "s_veg2", name: "סימילאק צמחי 2", cat: "סימילאק", stock: 0 },
-    { id: "s_com1", name: "סימילאק גולד קומפורט 1", cat: "סימילאק", stock: 1 },
-    { id: "s_com2", name: "סימילאק גולד קומפורט 2", cat: "סימילאק", stock: 1 },
-    { id: "s_ar", name: "סימילאק AR", cat: "סימילאק", stock: 1 },
-    { id: "s_neo", name: "סימילאק גולד נאושור", cat: "סימילאק", stock: 1 },
+    { id: "s_gp1", name: "סימילאק גולד פלוס 1", cat: "סימילאק", tags: [], stock: 0 },
+    { id: "s_gp2", name: "סימילאק גולד פלוס 2", cat: "סימילאק", tags: [], stock: 0 },
+    { id: "s_gp3", name: "סימילאק גולד פלוס 3", cat: "סימילאק", tags: [], stock: 0 },
+    { id: "s_g1", name: "סימילאק גולד 1", cat: "סימילאק", tags: [], stock: 1 },
+    { id: "s_g2", name: "סימילאק גולד 2", cat: "סימילאק", tags: [], stock: 1 },
+    { id: "s_g3", name: "סימילאק גולד 3", cat: "סימילאק", tags: [], stock: 1 },
+    { id: "s_m1", name: "סימילאק למהדרין 1", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
+    { id: "s_m2", name: "סימילאק למהדרין 2", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
+    { id: "s_m3", name: "סימילאק למהדרין 3", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
+    { id: "s_veg1", name: "סימילאק צמחי 1", cat: "סימילאק", tags: ["plant"], stock: 0 },
+    { id: "s_veg2", name: "סימילאק צמחי 2", cat: "סימילאק", tags: ["plant"], stock: 0 },
+    { id: "s_com1", name: "סימילאק גולד קומפורט 1", cat: "סימילאק", tags: [], stock: 1 },
+    { id: "s_com2", name: "סימילאק גולד קומפורט 2", cat: "סימילאק", tags: [], stock: 1 },
+    { id: "s_ar", name: "סימילאק AR", cat: "סימילאק", tags: ["ar"], stock: 1 },
+    { id: "s_neo", name: "סימילאק גולד נאושור", cat: "סימילאק", tags: [], stock: 1 },
 
     // נוטרילון
-    { id: "n1", name: "נוטרילון 1", cat: "נוטרילון", stock: 1 },
-    { id: "n2", name: "נוטרילון 2", cat: "נוטרילון", stock: 1 },
-    { id: "n3", name: "נוטרילון 3", cat: "נוטרילון", stock: 0 },
-    { id: "n_com", name: "נוטרילון קומפורט", cat: "נוטרילון", stock: 0 },
-    { id: "n_ll", name: "נוטרילון ללא לקטוז", cat: "נוטרילון", stock: 0 },
-    { id: "n_p1", name: "נוטרילון פפטי 1", cat: "נוטרילון", stock: 1 },
-    { id: "n_p2", name: "נוטרילון פפטי 2", cat: "נוטרילון", stock: 1 },
-    { id: "n_pj", name: "נוטרילון פפטי ג'וניור", cat: "נוטרילון", stock: 1 },
-    { id: "n_ar", name: "נוטרילון AR", cat: "נוטרילון", stock: 1 },
+    { id: "n1", name: "נוטרילון 1", cat: "נוטרילון", tags: [], stock: 1 },
+    { id: "n2", name: "נוטרילון 2", cat: "נוטרילון", tags: [], stock: 1 },
+    { id: "n3", name: "נוטרילון 3", cat: "נוטרילון", tags: [], stock: 0 },
+    { id: "n_com", name: "נוטרילון קומפורט", cat: "נוטרילון", tags: [], stock: 0 },
+    { id: "n_ll", name: "נוטרילון ללא לקטוז", cat: "נוטרילון", tags: [], stock: 0 },
+    { id: "n_p1", name: "נוטרילון פפטי 1", cat: "נוטרילון", tags: ["hydrolyzed"], stock: 1 },
+    { id: "n_p2", name: "נוטרילון פפטי 2", cat: "נוטרילון", tags: ["hydrolyzed"], stock: 1 },
+    { id: "n_pj", name: "נוטרילון פפטי ג'וניור", cat: "נוטרילון", tags: ["hydrolyzed"], stock: 1 },
+    { id: "n_ar", name: "נוטרילון AR", cat: "נוטרילון", tags: ["ar"], stock: 1 },
 
     // מיוחדות
-    { id: "neo_lcp", name: "נאוקייט LCP", cat: "מיוחדות", stock: 1 },
-    { id: "neo_jr", name: "נאוקייט ג'וניור", cat: "מיוחדות", stock: 1 },
-    { id: "mono", name: "מונוגן", cat: "מיוחדות", stock: 1 },
-    { id: "nutren", name: "נוטרן ג'וניור (אבקה)", cat: "מיוחדות", stock: 1 },
-    { id: "renastart", name: "רנהסטרט", cat: "מיוחדות", stock: 1 },
+    { id: "neo_lcp", name: "נאוקייט LCP", cat: "מיוחדות", tags: ["hydrolyzed"], stock: 1 },
+    { id: "neo_jr", name: "נאוקייט ג'וניור", cat: "מיוחדות", tags: ["hydrolyzed"], stock: 1 },
+    { id: "mono", name: "מונוגן", cat: "מיוחדות", tags: [], stock: 1 },
+    { id: "nutren", name: "נוטרן ג'וניור (אבקה)", cat: "מיוחדות", tags: [], stock: 1 },
+    { id: "renastart", name: "רנהסטרט", cat: "מיוחדות", tags: [], stock: 1 },
 
     // RTF
-    { id: "rtf_pep_jr", name: "פפטמן ג'וניור", cat: "RTF", stock: 1 },
-    { id: "rtf_pep_prebio", name: "פפטמן פרה-ביו", cat: "RTF", stock: 1 },
-    { id: "rtf_pep_af", name: "פפטמן AF", cat: "RTF", stock: 1 },
-    { id: "rtf_jevity", name: "Jevity", cat: "RTF", stock: 1 },
-    { id: "rtf_osmolite", name: "Osmolite", cat: "RTF", stock: 1 },
-    { id: "rtf_pedia_choco", name: "פדיאשור שוקו", cat: "RTF", stock: 1 },
-    { id: "rtf_pedia_van", name: "פדיאשור וניל", cat: "RTF", stock: 1 },
-    { id: "rtf_ens_plus_van", name: "אנשור פלוס וניל", cat: "RTF", stock: 1 },
-    { id: "rtf_ens_plus_ban", name: "אנשור פלוס בננה", cat: "RTF", stock: 1 },
-    { id: "rtf_ens_adv_van", name: "אנשור פלוס אדוונס וניל", cat: "RTF", stock: 1 },
-    { id: "rtf_ens_adv_choco", name: "אנשור פלוס אדוונס שוקו", cat: "RTF", stock: 1 },
-    { id: "rtf_ens_adv_coffee", name: "אנשור פלוס אדוונס קפה", cat: "RTF", stock: 1 },
-    { id: "rtf_nutren_fib", name: "נוטרן ג'וניור עם סיבים", cat: "RTF", stock: 1 },
-    { id: "rtf_nutren_nofib", name: "נוטרן ג'וניור בלי סיבים", cat: "RTF", stock: 1 },
-    { id: "rtf_infatrini", name: "אינפטריני", cat: "RTF", stock: 1 },
-    { id: "rtf_nepro_lp", name: "נפרו LP", cat: "RTF", stock: 1 },
-    { id: "rtf_nepro_hp", name: "נפרו HP", cat: "RTF", stock: 1 },
-    { id: "rtf_nutren_15", name: "נוטרן 1.5", cat: "RTF", stock: 1 }
+    { id: "rtf_pep_jr", name: "פפטמן ג'וניור", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_pep_prebio", name: "פפטמן פרה-ביו", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_pep_af", name: "פפטמן AF", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_jevity", name: "Jevity", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_osmolite", name: "Osmolite", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_pedia_choco", name: "פדיאשור שוקו", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_pedia_van", name: "פדיאשור וניל", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_plus_van", name: "אנשור פלוס וניל", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_plus_ban", name: "אנשור פלוס בננה", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_adv_van", name: "אנשור פלוס אדוונס וניל", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_adv_choco", name: "אנשור פלוס אדוונס שוקו", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_adv_coffee", name: "אנשור פלוס אדוונס קפה", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nutren_fib", name: "נוטרן ג'וניור עם סיבים", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nutren_nofib", name: "נוטרן ג'וניור בלי סיבים", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_infatrini", name: "אינפטריני", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nepro_lp", name: "נפרו LP", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nepro_hp", name: "נפרו HP", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nutren_15", name: "נוטרן 1.5", cat: "RTF", tags: [], stock: 1 }
 ];
 
-// טעינת שינויים שנשמרו מקומית (אם יש)
+const tagLabels = {
+    ar: "AR",
+    hydrolyzed: "מפורקות",
+    plant: "צמחית",
+    mehadrin: "מהדרין"
+};
+
 let db = initialStockDB.map(item => {
     const saved = localStorage.getItem('schneider_stock_' + item.id);
     return saved !== null ? { ...item, stock: parseInt(saved) } : item;
 });
 
 let currentCat = 'הכל';
+let currentTag = null;
 let editMode = false;
 
 function setCat(cat, btn) {
     currentCat = cat;
     document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    renderList();
+}
+
+function toggleTag(tag, btn) {
+    if (currentTag === tag) {
+        currentTag = null;
+        btn.classList.remove('active');
+    } else {
+        currentTag = tag;
+        document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
     renderList();
 }
 
@@ -395,8 +463,7 @@ function cycleStock(id) {
     if (!editMode) return;
     const item = db.find(x => x.id === id);
     if (!item) return;
-    
-    // מעבר בין: קיים (1) -> חסר (0) -> חסר זמנית (2) -> קיים (1)
+
     if (item.stock === 1) item.stock = 0;
     else if (item.stock === 0) item.stock = 2;
     else item.stock = 1;
@@ -412,12 +479,13 @@ function renderList() {
 
     const filtered = db.filter(item => {
         const matchCat = currentCat === 'הכל' || item.cat === currentCat;
+        const matchTag = !currentTag || (item.tags && item.tags.includes(currentTag));
         const matchSearch = item.name.toLowerCase().includes(query) || item.cat.toLowerCase().includes(query);
-        return matchCat && matchSearch;
+        return matchCat && matchTag && matchSearch;
     });
 
     if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="empty-state">לא נמצאו פורמולות התואמות לחיפוש</div>';
+        listEl.innerHTML = '<div class="empty-state">לא נמצאו פורמולות התואמות לסינון או לחיפוש</div>';
         return;
     }
 
@@ -430,10 +498,17 @@ function renderList() {
         if (item.stock === 0) { stClass = 'st-0'; stText = 'חסר'; }
         if (item.stock === 2) { stClass = 'st-2'; stText = 'חסר זמנית'; }
 
+        const tagsHtml = (item.tags || [])
+            .map(t => `<span class="mini-tag">${tagLabels[t] || t}</span>`)
+            .join('');
+
         div.innerHTML = `
             <div class="item-info">
                 <span class="item-name">${item.name}</span>
-                <span class="item-cat">${item.cat}</span>
+                <div class="item-meta">
+                    <span class="item-cat">${item.cat}</span>
+                    ${tagsHtml}
+                </div>
             </div>
             <div class="status-badge ${stClass}">
                 <span class="dot"></span>
@@ -444,7 +519,6 @@ function renderList() {
     });
 }
 
-// הפעלה ראשונית
 renderList();
 </script>
 </body>
