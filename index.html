@@ -7,14 +7,15 @@
     <style>
         :root {
             --primary: #3b82f6;
-            --tag-bg: #eff6ff;
-            --tag-border: #bfdbfe;
-            --tag-active: #0f766e;
+            --tag-bg: #f5f3ff;
+            --tag-border: #ddd6fe;
+            --tag-active: #6d28d9;
             --bg: #f8fafc;
             --text: #334155;
             --green: #22c55e;
             --yellow: #eab308;
             --red: #ef4444;
+            --purple: #8b5cf6;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -170,10 +171,10 @@
         .tag-btn {
             background: var(--tag-bg);
             border: 1px solid var(--tag-border);
-            color: #1e3a8a;
-            padding: 5px 11px;
+            color: #5b21b6;
+            padding: 5px 12px;
             border-radius: 14px;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
@@ -184,13 +185,16 @@
             background: var(--tag-active);
             color: white;
             border-color: var(--tag-active);
+            box-shadow: 0 3px 10px rgba(109, 40, 217, 0.25);
         }
 
         /* מקרא + מונה */
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             background: #f8fafc;
             padding: 8px 12px;
             border-radius: 14px;
@@ -200,7 +204,8 @@
 
         .legend {
             display: flex;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 8px 12px;
             font-size: 0.75rem;
             font-weight: 700;
             color: #475569;
@@ -231,6 +236,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             padding: 12px 14px;
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -265,9 +271,9 @@
         .mini-tag {
             font-size: 0.68rem;
             font-weight: 700;
-            background: #f1f5f9;
-            color: #475569;
-            padding: 1px 6px;
+            background: var(--tag-bg);
+            color: #5b21b6;
+            padding: 1px 7px;
             border-radius: 8px;
         }
 
@@ -280,6 +286,7 @@
             font-size: 0.8rem;
             font-weight: 700;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .dot {
@@ -287,6 +294,7 @@
             height: 10px;
             border-radius: 50%;
             display: inline-block;
+            flex-shrink: 0;
         }
 
         .st-1 { background: #dcfce7; color: #166534; }
@@ -297,6 +305,9 @@
 
         .st-0 { background: #fee2e2; color: #991b1b; }
         .st-0 .dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+        .st-3 { background: #ede9fe; color: #5b21b6; }
+        .st-3 .dot { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
 
         .empty-state {
             text-align: center;
@@ -330,6 +341,7 @@
         <button class="cat-btn" onclick="setCat('נוטרילון', this)">נוטרילון</button>
         <button class="cat-btn" onclick="setCat('מיוחדות', this)">מיוחדות</button>
         <button class="cat-btn" onclick="setCat('RTF', this)">RTF</button>
+        <button class="cat-btn" onclick="setCat('העשרות', this)">העשרות</button>
     </div>
 
     <div class="sub-filter-label">תת-חלוקה לפי סוג פורמולה:</div>
@@ -345,6 +357,7 @@
             <span class="legend-item"><span class="dot" style="background:var(--green)"></span> קיים</span>
             <span class="legend-item"><span class="dot" style="background:var(--yellow)"></span> זמנית</span>
             <span class="legend-item"><span class="dot" style="background:var(--red)"></span> חסר</span>
+            <span class="legend-item"><span class="dot" style="background:var(--purple)"></span> לא במלאי, קיים בבילינסון</span>
         </div>
         <span class="count-badge" id="resultCount"></span>
     </div>
@@ -354,7 +367,7 @@
 
 <script>
 // --- כאן מעדכנים את המלאי ---
-// stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום)
+// stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום), 3 = לא במלאי · בבילינסון (סגול)
 const db = [
     // מטרנה
     { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", tags: [], stock: 1 },
@@ -420,8 +433,8 @@ const db = [
     { id: "rtf_pep_jr", name: "פפטמן ג'וניור", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_pep_prebio", name: "פפטמן פרה-ביו", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_pep_af", name: "פפטמן AF", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_jevity", name: "Jevity", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_osmolite", name: "Osmolite", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_jevity", name: "ג'ביטי (Jevity)", cat: "RTF", tags: [], stock: 3 },
+    { id: "rtf_osmolite", name: "אוסמולייט (Osmolite)", cat: "RTF", tags: [], stock: 3 },
     { id: "rtf_pedia_choco", name: "פדיאשור שוקו", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_pedia_van", name: "פדיאשור וניל", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_ens_plus_van", name: "אנשור פלוס וניל", cat: "RTF", tags: [], stock: 1 },
@@ -434,7 +447,18 @@ const db = [
     { id: "rtf_infatrini", name: "אינפטריני", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nepro_lp", name: "נפרו LP", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nepro_hp", name: "נפרו HP", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_nutren_15", name: "נוטרן 1.5", cat: "RTF", tags: [], stock: 1 }
+    { id: "rtf_nutren_15", name: "נוטרן 1.5", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nutren_2", name: "נוטרן 2", cat: "RTF", tags: [], stock: 1 },
+
+    // העשרות
+    { id: "enr_abound", name: "אבאונד", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_thickenup", name: "ThickenUP clear - מסמיך", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_string", name: "סטרינג - להסמכת נוזלים", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_mct", name: "שמן MCT", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_canola", name: "שמן קנולה", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_babycal", name: "בייביקלורי", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_corn", name: "דייסת קורנפלור", cat: "העשרות", tags: [], stock: 1 },
+    { id: "enr_rice", name: "דייסת אורז", cat: "העשרות", tags: [], stock: 2 }
 ];
 
 const tagLabels = {
@@ -502,6 +526,7 @@ function renderList() {
         let stClass = 'st-1', stText = 'קיים';
         if (item.stock === 0) { stClass = 'st-0'; stText = 'חסר'; }
         if (item.stock === 2) { stClass = 'st-2'; stText = 'חסר זמנית'; }
+        if (item.stock === 3) { stClass = 'st-3'; stText = 'לא במלאי · בבילינסון'; }
 
         const tagsHtml = (item.tags || [])
             .map(t => `<span class="mini-tag">${tagLabels[t] || t}</span>`)
