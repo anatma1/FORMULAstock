@@ -342,6 +342,7 @@
         <button class="cat-btn" onclick="setCat('מיוחדות', this)">מיוחדות</button>
         <button class="cat-btn" onclick="setCat('RTF', this)">RTF</button>
         <button class="cat-btn" onclick="setCat('העשרות', this)">העשרות</button>
+        <button class="cat-btn" onclick="setCat('גלידות', this)">גלידות</button>
     </div>
 
     <div class="sub-filter-label">תת-חלוקה לפי סוג פורמולה:</div>
@@ -458,7 +459,12 @@ const db = [
     { id: "enr_canola", name: "שמן קנולה", cat: "העשרות", tags: [], stock: 1 },
     { id: "enr_babycal", name: "בייביקלורי", cat: "העשרות", tags: [], stock: 1 },
     { id: "enr_corn", name: "דייסת קורנפלור", cat: "העשרות", tags: [], stock: 1 },
-    { id: "enr_rice", name: "דייסת אורז", cat: "העשרות", tags: [], stock: 2 }
+    { id: "enr_rice", name: "דייסת אורז", cat: "העשרות", tags: [], stock: 2 },
+
+    // גלידות
+    { id: "ice_choco", name: "חלבי שוקולד", cat: "גלידות", tags: [], stock: 1 },
+    { id: "ice_vanilla", name: "חלבי - וניל", cat: "גלידות", tags: [], stock: 1 },
+    { id: "ice_strawberry", name: "חלבי - תות", cat: "גלידות", tags: [], stock: 0 }
 ];
 
 const tagLabels = {
