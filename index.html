@@ -16,6 +16,7 @@
             --yellow: #eab308;
             --red: #ef4444;
             --purple: #8b5cf6;
+            --black: #0f172a;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -309,6 +310,9 @@
         .st-3 { background: #ede9fe; color: #5b21b6; }
         .st-3 .dot { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
 
+        .st-4 { background: #e2e8f0; color: #0f172a; }
+        .st-4 .dot { background: var(--black); }
+
         .empty-state {
             text-align: center;
             padding: 30px 10px;
@@ -359,6 +363,7 @@
             <span class="legend-item"><span class="dot" style="background:var(--yellow)"></span> זמנית</span>
             <span class="legend-item"><span class="dot" style="background:var(--red)"></span> חסר</span>
             <span class="legend-item"><span class="dot" style="background:var(--purple)"></span> לא במלאי, קיים בבילינסון</span>
+            <span class="legend-item"><span class="dot" style="background:var(--black)"></span> יצא משימוש</span>
         </div>
         <span class="count-badge" id="resultCount"></span>
     </div>
@@ -368,7 +373,7 @@
 
 <script>
 // --- כאן מעדכנים את המלאי ---
-// stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום), 3 = לא במלאי · בבילינסון (סגול)
+// stock: 1 = קיים (ירוק), 2 = חסר זמנית (צהוב), 0 = חסר (אדום), 3 = לא במלאי · בבילינסון (סגול), 4 = יצא משימוש (שחור)
 const db = [
     // מטרנה
     { id: "m_ex1", name: "מטרנה אקסטרה קר 1", cat: "מטרנה", tags: [], stock: 1 },
@@ -392,8 +397,8 @@ const db = [
     { id: "m_ar", name: "מטרנה AR", cat: "מטרנה", tags: ["ar"], stock: 1 },
     { id: "m_com", name: "מטרנה COMFORT", cat: "מטרנה", tags: [], stock: 0 },
     { id: "m_sen", name: "מטרנה סנסיטיב", cat: "מטרנה", tags: [], stock: 1 },
-    { id: "m_veg1", name: "מטרנה צמחית (0-שנה)", cat: "מטרנה", tags: ["plant"], stock: 1 },
-    { id: "m_veg2", name: "מטרנה צמחית (שנה+)", cat: "מטרנה", tags: ["plant"], stock: 1 },
+    { id: "m_veg12", name: "מטרנה צמחית שלבים 1+2", cat: "מטרנה", tags: ["plant"], stock: 0 },
+    { id: "m_veg_multi", name: "מטרנה צמחית רב-שלבי", cat: "מטרנה", tags: ["plant"], stock: 1 },
 
     // סימילאק
     { id: "s_gp1", name: "סימילאק גולד פלוס 1", cat: "סימילאק", tags: [], stock: 0 },
@@ -404,7 +409,7 @@ const db = [
     { id: "s_g3", name: "סימילאק גולד 3", cat: "סימילאק", tags: [], stock: 1 },
     { id: "s_m1", name: "סימילאק למהדרין 1", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
     { id: "s_m2", name: "סימילאק למהדרין 2", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
-    { id: "s_m3", name: "סימילאק למהדרין 3", cat: "סימילאק", tags: ["mehadrin"], stock: 1 },
+    { id: "s_m3", name: "סימילאק למהדרין 3", cat: "סימילאק", tags: ["mehadrin"], stock: 0 },
     { id: "s_veg1", name: "סימילאק צמחי 1", cat: "סימילאק", tags: ["plant"], stock: 0 },
     { id: "s_veg2", name: "סימילאק צמחי 2", cat: "סימילאק", tags: ["plant"], stock: 0 },
     { id: "s_com1", name: "סימילאק גולד קומפורט 1", cat: "סימילאק", tags: [], stock: 1 },
@@ -440,15 +445,15 @@ const db = [
     { id: "rtf_pedia_van", name: "פדיאשור וניל", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_ens_plus_van", name: "אנשור פלוס וניל", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_ens_plus_ban", name: "אנשור פלוס בננה", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_ens_adv_van", name: "אנשור פלוס אדוונס וניל", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_adv_van", name: "אנשור פלוס אדוונס וניל", cat: "RTF", tags: [], stock: 0 },
     { id: "rtf_ens_adv_choco", name: "אנשור פלוס אדוונס שוקו", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_ens_adv_coffee", name: "אנשור פלוס אדוונס קפה", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_ens_adv_coffee", name: "אנשור פלוס אדוונס קפה (לפי הזמנה)", cat: "RTF", tags: [], stock: 3 },
     { id: "rtf_nutren_fib", name: "נוטרן ג'וניור עם סיבים", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nutren_nofib", name: "נוטרן ג'וניור בלי סיבים", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_infatrini", name: "אינפטריני", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nepro_lp", name: "נפרו LP", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nepro_hp", name: "נפרו HP", cat: "RTF", tags: [], stock: 1 },
-    { id: "rtf_nutren_15", name: "נוטרן 1.5", cat: "RTF", tags: [], stock: 1 },
+    { id: "rtf_nutren_15", name: "נוטרן 1.5 שוקו", cat: "RTF", tags: [], stock: 1 },
     { id: "rtf_nutren_2", name: "נוטרן 2", cat: "RTF", tags: [], stock: 1 },
 
     // העשרות
@@ -460,6 +465,7 @@ const db = [
     { id: "enr_babycal", name: "בייביקלורי", cat: "העשרות", tags: [], stock: 1 },
     { id: "enr_corn", name: "דייסת קורנפלור", cat: "העשרות", tags: [], stock: 1 },
     { id: "enr_rice", name: "דייסת אורז", cat: "העשרות", tags: [], stock: 2 },
+    { id: "enr_protein", name: "אבקת חלבון (להוסיף ממלאי בילינסון)", cat: "העשרות", tags: [], stock: 3 },
 
     // גלידות
     { id: "ice_choco", name: "חלבי שוקולד", cat: "גלידות", tags: [], stock: 1 },
@@ -479,7 +485,9 @@ let currentTag = null;
 
 function setCat(cat, btn) {
     currentCat = cat;
+    currentTag = null;
     document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     renderList();
 }
@@ -490,6 +498,8 @@ function toggleTag(tag, btn) {
         btn.classList.remove('active');
     } else {
         currentTag = tag;
+        currentCat = 'הכל';
+        document.querySelectorAll('.cat-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
         document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
     }
@@ -533,6 +543,7 @@ function renderList() {
         if (item.stock === 0) { stClass = 'st-0'; stText = 'חסר'; }
         if (item.stock === 2) { stClass = 'st-2'; stText = 'חסר זמנית'; }
         if (item.stock === 3) { stClass = 'st-3'; stText = 'לא במלאי · בבילינסון'; }
+        if (item.stock === 4) { stClass = 'st-4'; stText = 'יצא משימוש'; }
 
         const tagsHtml = (item.tags || [])
             .map(t => `<span class="mini-tag">${tagLabels[t] || t}</span>`)
